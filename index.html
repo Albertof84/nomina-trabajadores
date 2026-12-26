@@ -1,0 +1,1964 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Nómina">
+<title>Nómina de Trabajadores · Control de C.I.</title>
+<style>
+  :root{
+    --bg:#f1f5f9;
+    --surface:#ffffff;
+    --surface-subtle:#f8fafc;
+    --text:#0f172a;
+    --text-secondary:#334155;
+    --muted:#64748b;
+    --line:#e2e8f0;
+    --line-strong:#cbd5e1;
+
+    --primary:#0f766e;
+    --primary-hover:#115e59;
+    --primary-accent:#0d9488;
+    --primary-soft:#f0fdfa;
+    --primary-border:#99f6e4;
+
+    --ok:#047857;
+    --ok-bg:#ecfdf5;
+    --ok-border:#a7f3d0;
+
+    --warn:#b45309;
+    --warn-bg:#fffbeb;
+    --warn-border:#fde68a;
+
+    --danger:#be123c;
+    --danger-bg:#fff1f2;
+    --danger-border:#fecdd3;
+    --danger-solid:#dc2626;
+
+    --role-admin-bg:#eef2ff;
+    --role-admin-fg:#3730a3;
+    --role-admin-bd:#c7d2fe;
+
+    --role-editor-bg:#f0fdfa;
+    --role-editor-fg:#0f766e;
+    --role-editor-bd:#99f6e4;
+
+    --role-view-bg:#f1f5f9;
+    --role-view-fg:#475569;
+    --role-view-bd:#cbd5e1;
+
+    --radius:14px;
+    --radius-lg:18px;
+    --shadow-sm:0 1px 2px rgba(15,23,42,.05);
+    --shadow:0 1px 3px rgba(15,23,42,.06), 0 4px 14px rgba(15,23,42,.05);
+    --shadow-lg:0 20px 50px rgba(15,23,42,.24);
+    --maxw:1240px;
+  }
+
+  *,*::before,*::after{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%; overflow-x:hidden}
+  body{
+    margin:0; min-height:100vh; min-height:100dvh; overflow-x:hidden;
+    font-family:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--text);
+    -webkit-font-smoothing:antialiased; line-height:1.45;
+  }
+  button,input,select{font:inherit}
+  button{cursor:pointer; touch-action:manipulation}
+  :focus-visible{outline:2.5px solid var(--primary-accent); outline-offset:2px}
+  [hidden]{display:none !important}
+  input,select{font-size:16px}
+
+  /* ===================== BARRA SUPERIOR DE EJECUCIÓN ===================== */
+  .top-progress{
+    position:fixed; top:0; left:0; right:0; height:3.5px; z-index:200;
+    background:rgba(13,148,136,.18); overflow:hidden;
+    opacity:0; pointer-events:none; transition:opacity .15s;
+  }
+  .top-progress.active{opacity:1}
+  .top-progress::after{
+    content:''; position:absolute; top:0; left:-40%; width:40%; height:100%;
+    background:linear-gradient(90deg,transparent,#14b8a6,#34d399,transparent);
+    animation:top-slide 1.05s cubic-bezier(.4,0,.2,1) infinite;
+  }
+  @keyframes top-slide{0%{left:-40%}100%{left:100%}}
+
+  /* Spinner inline para botones */
+  .btn-spin{
+    display:inline-block; width:15px; height:15px; border-radius:50%;
+    border:2.2px solid rgba(255,255,255,.35); border-top-color:#fff;
+    animation:spin .7s linear infinite; vertical-align:-2px; margin-right:6px;
+  }
+  .btn-spin.dark{border-color:rgba(15,118,110,.25); border-top-color:var(--primary)}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+  /* ===================== PANTALLA DE ACCESO ===================== */
+  .login-screen{
+    min-height:100vh; min-height:100dvh; display:flex; flex-direction:column;
+    justify-content:center; align-items:center;
+    padding:max(20px,env(safe-area-inset-top)) 16px max(24px,env(safe-area-inset-bottom));
+    background:linear-gradient(155deg,#0f172a 0%,#0f766e 58%,#0d9488 100%);
+  }
+  .login-card{
+    width:100%; max-width:410px; background:var(--surface);
+    border-radius:22px; padding:26px 22px 22px;
+    box-shadow:0 28px 70px rgba(15,23,42,.42);
+  }
+  .login-brand{display:flex; align-items:center; gap:12px; margin-bottom:16px}
+  .login-logo{
+    width:48px; height:48px; border-radius:14px;
+    background:linear-gradient(135deg,#0f172a,#0f766e); color:#fff;
+    display:grid; place-items:center; flex:0 0 auto;
+    box-shadow:0 6px 16px rgba(15,118,110,.28);
+  }
+  .login-brand h1{margin:0; font-size:1.2rem; font-weight:800; letter-spacing:-.02em; line-height:1.15}
+  .login-brand p{margin:2px 0 0; font-size:.82rem; color:var(--muted)}
+  .login-conn-row{
+    display:flex; align-items:center; justify-content:space-between;
+    gap:8px; margin-bottom:14px; flex-wrap:wrap;
+  }
+  .login-mode-pill{
+    display:inline-flex; align-items:center; gap:6px; padding:4px 10px;
+    border-radius:999px; font-size:.72rem; font-weight:750;
+    background:var(--danger-bg); color:var(--danger); border:1px solid var(--danger-border);
+  }
+  .login-mode-pill.live{background:var(--ok-bg); color:var(--ok); border-color:var(--ok-border)}
+  .login-mode-pill.busy{background:var(--warn-bg); color:var(--warn); border-color:var(--warn-border)}
+  .login-mode-pill .dot{width:7px; height:7px; border-radius:50%; background:currentColor}
+  .login-mode-pill.busy .dot{animation:pulse .9s infinite}
+  .login-config-link{
+    border:0; background:transparent; color:var(--primary);
+    font-size:.78rem; font-weight:700; padding:4px 2px;
+    text-decoration:underline; text-underline-offset:2px;
+  }
+  .setup-alert{
+    margin-bottom:14px; padding:11px 12px; border-radius:11px;
+    font-size:.8rem; line-height:1.4;
+    background:var(--warn-bg); color:#92400e; border:1px solid var(--warn-border);
+  }
+  .setup-alert strong{display:block; margin-bottom:2px; color:#78350f}
+  .login-error{
+    margin-bottom:14px; padding:10px 12px; border-radius:11px;
+    font-size:.82rem; font-weight:650;
+    background:var(--danger-bg); color:var(--danger); border:1px solid var(--danger-border);
+  }
+  .pass-wrap{position:relative; display:flex; align-items:center}
+  .pass-wrap input{padding-right:48px}
+  .pass-toggle{
+    position:absolute; right:4px; width:40px; height:40px;
+    border:0; background:transparent; color:var(--muted);
+    display:grid; place-items:center; border-radius:10px;
+  }
+  .pass-toggle:hover{color:var(--text); background:var(--surface-subtle)}
+  .login-submit{
+    width:100%; height:48px; border:0; border-radius:12px;
+    background:var(--primary); color:#fff; font-weight:750; font-size:.98rem;
+    margin-top:4px; box-shadow:0 6px 16px rgba(15,118,110,.28);
+    display:inline-flex; align-items:center; justify-content:center;
+    transition:background .15s, transform .1s;
+  }
+  .login-submit:hover{background:var(--primary-hover)}
+  .login-submit:active{transform:scale(.99)}
+  .login-submit:disabled{opacity:.72; cursor:not-allowed}
+  .login-footer{
+    margin-top:16px; font-size:.74rem; color:rgba(255,255,255,.78); text-align:center;
+  }
+
+  /* ===================== APP PRINCIPAL ===================== */
+  .app-shell{min-height:100vh; min-height:100dvh; padding-bottom:calc(88px + env(safe-area-inset-bottom))}
+  .app-header{
+    position:sticky; top:0; z-index:30;
+    background:linear-gradient(135deg,#0f172a 0%,#0f766e 65%,#0d9488 100%);
+    color:#fff; box-shadow:0 4px 18px rgba(15,23,42,.2);
+    padding-top:env(safe-area-inset-top);
+  }
+  .header-inner{max-width:var(--maxw); margin:0 auto; padding:10px 14px 12px}
+  .header-top{display:flex; align-items:center; justify-content:space-between; gap:8px}
+  .brand{display:flex; align-items:center; gap:9px; min-width:0; flex:1}
+  .brand-mark{
+    width:34px; height:34px; border-radius:10px;
+    background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.24);
+    display:grid; place-items:center; flex:0 0 auto;
+  }
+  .brand-text{min-width:0}
+  .brand h1{
+    margin:0; font-size:1rem; font-weight:750; letter-spacing:-.015em;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .subtitle{
+    margin:1px 0 0; font-size:.7rem; color:rgba(255,255,255,.82);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    font-variant-numeric:tabular-nums;
+  }
+  .header-actions{display:flex; align-items:center; gap:6px; flex:0 0 auto}
+  .icon-btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    min-width:40px; height:40px; padding:0 10px; border-radius:10px;
+    border:1px solid rgba(255,255,255,.24); background:rgba(255,255,255,.12);
+    color:#fff; font-size:.78rem; font-weight:650; white-space:nowrap;
+  }
+  .icon-btn:hover{background:rgba(255,255,255,.2)}
+  .icon-btn:disabled{opacity:.65; cursor:not-allowed}
+  .icon-btn.spinning svg{animation:spin .8s linear infinite}
+  .btn-add-desktop{display:none; background:#fff; color:var(--primary-hover); border-color:#fff; font-weight:750}
+  .btn-add-desktop:hover{background:var(--primary-soft)}
+  .btn-label{display:none}
+  .user-pill-btn{
+    display:inline-flex; align-items:center; gap:6px; height:40px; padding:0 10px;
+    border-radius:10px; border:1px solid rgba(255,255,255,.28);
+    background:rgba(15,23,42,.28); color:#fff; font-size:.76rem; font-weight:700; max-width:165px;
+  }
+  .user-avatar{
+    width:24px; height:24px; border-radius:50%; background:rgba(255,255,255,.22);
+    display:grid; place-items:center; font-size:.7rem; font-weight:800; flex:0 0 auto;
+  }
+  .user-name-short{display:none; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+
+  .header-search-row{margin-top:9px; display:flex; gap:8px; align-items:center}
+  .search-box{
+    flex:1; min-width:0; display:flex; align-items:center; gap:8px; height:44px;
+    padding:0 12px; background:rgba(255,255,255,.15);
+    border:1px solid rgba(255,255,255,.26); border-radius:12px;
+  }
+  .search-box:focus-within{background:rgba(255,255,255,.22); border-color:rgba(255,255,255,.52)}
+  .search-box input{flex:1; min-width:0; border:0; background:transparent; color:#fff; outline:none; font-size:16px}
+  .search-box input::placeholder{color:rgba(255,255,255,.78); font-size:.9rem}
+  .kbd-hint{
+    display:none; font-size:.66rem; font-weight:700; padding:2px 6px; border-radius:5px;
+    background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.22);
+  }
+  .clear-btn{
+    border:0; background:rgba(255,255,255,.26); color:#fff; border-radius:50%;
+    width:26px; height:26px; display:grid; place-items:center; font-size:12px; flex:0 0 auto;
+  }
+
+  .role-badge{
+    display:inline-flex; align-items:center; padding:2px 7px; border-radius:999px;
+    font-size:.64rem; font-weight:800; letter-spacing:.04em; text-transform:uppercase; white-space:nowrap;
+  }
+  .role-badge.admin{background:var(--role-admin-bg); color:var(--role-admin-fg); border:1px solid var(--role-admin-bd)}
+  .role-badge.editor{background:var(--role-editor-bg); color:var(--role-editor-fg); border:1px solid var(--role-editor-bd)}
+  .role-badge.consulta{background:var(--role-view-bg); color:var(--role-view-fg); border:1px solid var(--role-view-bd)}
+
+  .container{max-width:var(--maxw); margin:0 auto; padding:12px 12px 16px}
+
+  .session-strip{
+    display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;
+    background:var(--surface); border:1px solid var(--line); border-radius:12px;
+    padding:8px 12px; margin-bottom:12px; font-size:.76rem; box-shadow:var(--shadow-sm);
+  }
+  .session-info{display:flex; align-items:center; gap:7px; min-width:0; flex-wrap:wrap}
+  .conn-dot{width:8px; height:8px; border-radius:50%; background:#10b981; flex:0 0 auto}
+  .conn-dot.connected{background:#10b981; box-shadow:0 0 0 3px rgba(16,185,129,.18)}
+  .conn-dot.busy{background:#f59e0b; animation:pulse .9s infinite}
+  .conn-dot.error{background:#ef4444}
+  .session-actions{display:flex; align-items:center; gap:6px; flex-wrap:wrap}
+  .strip-btn{
+    border:1px solid var(--line-strong); background:#fff; color:var(--text-secondary);
+    border-radius:8px; padding:5px 9px; font-size:.72rem; font-weight:700; min-height:32px;
+  }
+  .strip-btn:hover{background:var(--surface-subtle); border-color:var(--primary)}
+
+  .kpi-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-bottom:12px}
+  .kpi-card{
+    background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+    padding:11px 12px; box-shadow:var(--shadow-sm); display:flex; flex-direction:column;
+    gap:2px; text-align:left; min-height:44px;
+  }
+  .kpi-card.active-kpi{border-color:var(--primary); box-shadow:0 0 0 2px rgba(15,118,110,.14)}
+  .kpi-card.kpi-warn.active-kpi{border-color:#d97706; box-shadow:0 0 0 2px rgba(217,119,6,.14)}
+  .kpi-card.kpi-review.active-kpi{border-color:var(--danger); box-shadow:0 0 0 2px rgba(190,18,60,.14)}
+  .kpi-top{display:flex; align-items:center; justify-content:space-between; gap:4px}
+  .kpi-label{font-size:.66rem; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--muted)}
+  .kpi-ico{width:22px; height:22px; border-radius:7px; display:grid; place-items:center; font-size:.75rem; background:var(--surface-subtle)}
+  .kpi-ok .kpi-ico{background:var(--ok-bg); color:var(--ok)}
+  .kpi-warn .kpi-ico{background:var(--warn-bg); color:var(--warn)}
+  .kpi-review .kpi-ico{background:var(--danger-bg); color:var(--danger)}
+  .kpi-val{font-size:1.38rem; font-weight:800; letter-spacing:-.025em; font-variant-numeric:tabular-nums; line-height:1.15}
+  .kpi-ok .kpi-val{color:var(--ok)}
+  .kpi-warn .kpi-val{color:var(--warn)}
+  .kpi-review .kpi-val{color:var(--danger)}
+  .kpi-sub{font-size:.68rem; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+
+  .progress-card{
+    background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+    padding:10px 13px; box-shadow:var(--shadow-sm); margin-bottom:12px;
+  }
+  .progress-head{display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:.76rem; color:var(--muted); margin-bottom:7px}
+  .progress-head strong{color:var(--text); font-variant-numeric:tabular-nums}
+  .progress-bar{height:8px; background:#e2e8f0; border-radius:999px; overflow:hidden}
+  .progress-fill{height:100%; background:linear-gradient(90deg,#0f766e,#10b981); border-radius:999px; transition:width .4s ease}
+
+  .controls-bar{display:flex; flex-direction:column; gap:9px; margin-bottom:12px}
+  .tabs{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; padding:4px; background:#e2e8f0; border-radius:12px}
+  .tab{
+    border:0; background:transparent; color:var(--text-secondary); padding:8px 3px; min-height:40px;
+    border-radius:9px; font-size:.72rem; font-weight:700; display:flex; align-items:center;
+    justify-content:center; gap:3px; white-space:nowrap; overflow:hidden;
+  }
+  .tab .count{font-size:.62rem; background:rgba(15,23,42,.08); padding:1px 5px; border-radius:999px; font-variant-numeric:tabular-nums}
+  .tab.active{background:var(--surface); color:var(--primary-hover); box-shadow:0 1px 3px rgba(15,23,42,.12)}
+  .tab.active .count{background:var(--primary-soft); color:var(--primary-hover)}
+  .tab.active[data-filter="without"]{color:var(--warn)}
+  .tab.active[data-filter="without"] .count{background:var(--warn-bg); color:var(--warn)}
+  .tab.active[data-filter="review"]{color:var(--danger)}
+  .tab.active[data-filter="review"] .count{background:var(--danger-bg); color:var(--danger)}
+
+  .toolbar{display:flex; align-items:center; gap:8px}
+  .sort-wrap{display:flex; align-items:center; gap:6px; flex:1; min-width:0}
+  .sort-select{
+    flex:1; min-width:0; height:44px; border:1px solid var(--line-strong);
+    border-radius:11px; background:var(--surface); color:var(--text); padding:0 9px; font-weight:600; font-size:15px;
+  }
+  .sort-dir-btn{
+    height:44px; width:44px; border:1px solid var(--line-strong); border-radius:11px;
+    background:var(--surface); color:var(--text-secondary); display:grid; place-items:center; flex:0 0 auto; font-size:1rem; font-weight:750;
+  }
+  .btn-export{
+    display:inline-flex; align-items:center; justify-content:center; gap:6px; height:44px; padding:0 12px;
+    border:1.5px solid var(--primary); background:var(--surface); color:var(--primary-hover);
+    border-radius:11px; font-weight:750; font-size:.8rem; white-space:nowrap; flex:0 0 auto;
+  }
+  .btn-export:hover{background:var(--primary-soft)}
+  .btn-export:disabled{opacity:.65; cursor:not-allowed}
+  .btn-export .num{font-size:.66rem; background:var(--primary-soft); color:var(--primary-hover); padding:1px 6px; border-radius:999px; font-variant-numeric:tabular-nums}
+
+  .status-chip{
+    display:inline-flex; align-items:center; gap:4px; font-size:.68rem; font-weight:750;
+    border-radius:999px; padding:3px 8px; white-space:nowrap;
+  }
+  .status-chip.ok{background:var(--ok-bg); color:var(--ok); border:1px solid var(--ok-border)}
+  .status-chip.warn{background:var(--warn-bg); color:var(--warn); border:1px solid var(--warn-border)}
+  .status-chip.review{background:var(--danger-bg); color:var(--danger); border:1px solid var(--danger-border)}
+
+  .cards{display:grid; gap:9px}
+  .card{
+    background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+    padding:13px 14px; box-shadow:var(--shadow-sm); display:flex; flex-direction:column; gap:7px; cursor:pointer; min-width:0;
+  }
+  .card:active{transform:scale(.99)}
+  .card.no-ci{border-left:4px solid #f59e0b}
+  .card.review{border-left:4px solid #e11d48}
+  .card-head{display:flex; align-items:center; justify-content:space-between; gap:8px}
+  .badge{
+    font-size:.72rem; font-weight:750; letter-spacing:.03em; background:var(--primary-soft);
+    color:var(--primary-hover); border:1px solid var(--primary-border); border-radius:8px; padding:3px 9px; font-variant-numeric:tabular-nums;
+  }
+  .card-name{margin:0; font-size:.98rem; font-weight:700; line-height:1.25; overflow-wrap:anywhere}
+  .card-ci{margin:0; font-size:.86rem; color:var(--muted); font-variant-numeric:tabular-nums}
+  .card-ci strong{color:var(--text); font-weight:700}
+  .card-issue{margin:0; font-size:.74rem; color:var(--danger); background:var(--danger-bg); border:1px solid var(--danger-border); border-radius:8px; padding:5px 9px; font-weight:650}
+  .card-foot{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:2px}
+  .card-updated{font-size:.68rem; color:#94a3b8; font-variant-numeric:tabular-nums}
+  .cta{
+    display:inline-flex; align-items:center; gap:5px; font-size:.76rem; font-weight:700;
+    color:var(--primary-hover); background:var(--primary-soft); padding:6px 11px; border-radius:9px; min-height:34px;
+  }
+  .cta.warn{color:var(--warn); background:var(--warn-bg)}
+  .cta.review{color:var(--danger); background:var(--danger-bg)}
+  .cta.readonly{color:var(--muted); background:var(--surface-subtle)}
+
+  .table-wrap{display:none; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-lg); box-shadow:var(--shadow); overflow:hidden}
+  .table-scroll{overflow-x:auto}
+  table{width:100%; border-collapse:separate; border-spacing:0; min-width:740px}
+  th{
+    text-align:left; font-size:.7rem; text-transform:uppercase; letter-spacing:.05em;
+    color:var(--muted); padding:12px 16px; background:var(--surface-subtle);
+    border-bottom:1px solid var(--line); font-weight:750; white-space:nowrap;
+  }
+  th.sortable{cursor:pointer; user-select:none}
+  th.sortable:hover{color:var(--text); background:#f1f5f9}
+  .sort-ind{display:inline-block; margin-left:4px; opacity:.55}
+  th.sorted .sort-ind{opacity:1; color:var(--primary)}
+  td{padding:11px 16px; border-bottom:1px solid var(--line); font-size:.88rem; vertical-align:middle}
+  tbody tr:last-child td{border-bottom:0}
+  tbody tr{cursor:pointer}
+  tbody tr:hover{background:#f8fafc}
+  tbody tr.no-ci td:first-child{box-shadow:inset 4px 0 0 #f59e0b}
+  tbody tr.review td:first-child{box-shadow:inset 4px 0 0 #e11d48}
+  .t-code{font-weight:750; color:var(--primary-hover); font-variant-numeric:tabular-nums}
+  .t-name{font-weight:650}
+  .t-issue-note{display:block; font-size:.72rem; color:var(--danger); font-weight:600; margin-top:2px}
+  .t-ci{font-variant-numeric:tabular-nums; color:var(--text-secondary); font-weight:650}
+  .t-ci.missing{color:var(--warn); font-style:italic; font-weight:500}
+  .t-updated{font-size:.75rem; color:#94a3b8; font-variant-numeric:tabular-nums; white-space:nowrap}
+  .t-action-btn{border:1px solid var(--line-strong); background:var(--surface); color:var(--text-secondary); border-radius:8px; padding:6px 11px; font-size:.76rem; font-weight:650}
+
+  .empty{text-align:center; padding:48px 20px; color:var(--muted); background:var(--surface); border:1px dashed var(--line-strong); border-radius:var(--radius-lg)}
+  .empty .ico{font-size:2.2rem; margin-bottom:8px}
+  .empty p{margin:0 0 4px; font-weight:700; color:var(--text)}
+  .empty span{font-size:.84rem}
+
+  .fab{
+    position:fixed; right:16px; bottom:calc(16px + env(safe-area-inset-bottom)); z-index:40;
+    width:58px; height:58px; border-radius:50%; border:0;
+    background:linear-gradient(135deg,#0f766e,#14b8a6); color:#fff; font-size:30px; line-height:1;
+    display:grid; place-items:center; box-shadow:0 8px 24px rgba(15,118,110,.44);
+  }
+
+  .overlay{
+    position:fixed; inset:0; z-index:60; background:rgba(15,23,42,.58); backdrop-filter:blur(3px);
+    display:flex; align-items:flex-end; justify-content:center; opacity:0; visibility:hidden; pointer-events:none; transition:opacity .2s ease, visibility .2s ease;
+  }
+  .overlay.open{opacity:1; visibility:visible; pointer-events:auto}
+  .sheet{
+    width:100%; max-width:560px; background:var(--surface); border-radius:22px 22px 0 0;
+    padding:8px 18px calc(22px + env(safe-area-inset-bottom)); max-height:92dvh; overflow-y:auto;
+    transform:translateY(100%); transition:transform .24s cubic-bezier(.2,.8,.2,1); box-shadow:var(--shadow-lg);
+  }
+  .sheet.wide{max-width:720px}
+  .overlay.open .sheet{transform:translateY(0)}
+  .sheet-handle{width:40px; height:4px; border-radius:99px; background:#cbd5e1; margin:4px auto 12px}
+  .sheet-header{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px}
+  .sheet-header h2{margin:0; font-size:1.08rem; font-weight:800; letter-spacing:-.01em}
+  .sheet-sub{margin:2px 0 0; font-size:.78rem; color:var(--muted)}
+  .close-btn{border:0; background:#f1f5f9; color:var(--muted); width:38px; height:38px; border-radius:50%; font-size:16px; display:grid; place-items:center; flex:0 0 auto}
+
+  .field{display:block; margin-bottom:14px}
+  .field label{
+    display:flex; align-items:center; justify-content:space-between;
+    font-size:.72rem; font-weight:750; color:var(--text-secondary);
+    text-transform:uppercase; letter-spacing:.04em; margin-bottom:6px;
+  }
+  .field label .req{color:var(--danger); margin-left:2px}
+  .field input,.field select{
+    width:100%; height:48px; border:1.5px solid var(--line-strong); border-radius:12px;
+    padding:0 13px; background:#fff; color:var(--text); font-variant-numeric:tabular-nums;
+  }
+  .field input:focus,.field select:focus{outline:none; border-color:var(--primary); box-shadow:0 0 0 3.5px rgba(13,148,136,.15)}
+  .field input[readonly]{background:var(--surface-subtle); color:var(--text-secondary)}
+  .field.ci-field{background:var(--surface-subtle); border:1px solid var(--line); border-radius:13px; padding:12px 13px 10px}
+  .field.ci-field.needs-ci{background:var(--warn-bg); border-color:var(--warn-border)}
+  .field.ci-field.has-error{background:var(--danger-bg); border-color:var(--danger-border)}
+  .hint{font-size:.74rem; color:var(--muted); margin:6px 0 0}
+  .ci-counter{font-size:.72rem; font-weight:750; color:var(--muted); font-variant-numeric:tabular-nums; background:#e2e8f0; padding:2px 8px; border-radius:999px}
+  .ci-counter.incomplete{background:var(--warn-bg); color:var(--warn); border:1px solid var(--warn-border)}
+  .ci-counter.full{background:var(--ok-bg); color:var(--ok); border:1px solid var(--ok-border)}
+  .inline-warn{margin-top:8px; padding:8px 10px; border-radius:9px; font-size:.78rem; font-weight:650; background:var(--danger-bg); color:var(--danger); border:1px solid var(--danger-border)}
+
+  .sheet-actions{display:flex; gap:10px; margin-top:12px}
+  .btn-primary{
+    flex:1; height:48px; border:0; border-radius:12px; background:var(--primary); color:#fff;
+    font-weight:750; font-size:.95rem; box-shadow:0 4px 12px rgba(15,118,110,.26);
+    display:inline-flex; align-items:center; justify-content:center;
+  }
+  .btn-primary:hover{background:var(--primary-hover)}
+  .btn-primary:disabled{opacity:.72; cursor:not-allowed}
+  .btn-secondary{height:48px; padding:0 16px; border:1.5px solid var(--line-strong); border-radius:12px; background:#fff; color:var(--text-secondary); font-weight:700; font-size:.9rem}
+  .btn-danger-outline{height:42px; padding:0 13px; border:1px solid var(--danger-border); border-radius:10px; background:var(--danger-bg); color:var(--danger); font-weight:700; font-size:.82rem}
+  .btn-sm{min-height:40px; padding:0 13px; border-radius:10px; border:1px solid var(--line-strong); background:#fff; color:var(--text-secondary); font-size:.8rem; font-weight:700; display:inline-flex; align-items:center; justify-content:center}
+  .btn-sm.primary{background:var(--primary); color:#fff; border-color:var(--primary)}
+  .btn-sm:disabled{opacity:.65; cursor:not-allowed}
+
+  .account-card{background:var(--surface-subtle); border:1px solid var(--line); border-radius:14px; padding:14px; margin-bottom:14px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap}
+  .account-name{margin:0; font-size:1rem; font-weight:800}
+  .account-user{margin:2px 0 0; font-size:.78rem; color:var(--muted)}
+  .menu-grid{display:grid; gap:8px; margin-bottom:14px}
+  .menu-item-btn{width:100%; min-height:48px; display:flex; align-items:center; justify-content:space-between; padding:0 14px; border:1px solid var(--line); border-radius:12px; background:#fff; color:var(--text); font-weight:700; font-size:.88rem; text-align:left}
+  .menu-item-btn.danger{color:var(--danger); border-color:var(--danger-border); background:var(--danger-bg)}
+
+  .user-list{display:grid; gap:8px; margin-bottom:14px}
+  .user-row{border:1px solid var(--line); border-radius:12px; padding:11px 12px; background:var(--surface); display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap}
+  .user-row.inactive{opacity:.62; background:var(--surface-subtle)}
+  .user-row-main{min-width:0; flex:1}
+  .user-row-title{font-weight:750; font-size:.9rem; display:flex; align-items:center; gap:6px; flex-wrap:wrap}
+  .user-row-sub{font-size:.74rem; color:var(--muted); margin-top:2px}
+  .user-row-btns{display:flex; gap:6px}
+
+  .audit-list{display:grid; gap:7px}
+  .audit-item{border:1px solid var(--line); border-radius:11px; padding:10px 12px; background:var(--surface-subtle); font-size:.78rem}
+  .audit-top{display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; font-weight:750}
+  .audit-meta{color:var(--muted); font-size:.7rem; font-variant-numeric:tabular-nums}
+  .audit-detail{margin-top:3px; color:var(--text-secondary)}
+
+  .section-div{border-top:1px solid var(--line); padding-top:14px; margin-top:14px}
+  .section-div h3{margin:0 0 6px; font-size:.86rem; font-weight:800}
+  .section-div p{margin:0 0 10px; font-size:.78rem; color:var(--muted)}
+  .settings-btn-row{display:flex; gap:8px; flex-wrap:wrap}
+  .two-col{display:grid; grid-template-columns:1fr; gap:12px}
+
+  .modal-overlay{
+    position:fixed; inset:0; z-index:120; background:rgba(15,23,42,.66); backdrop-filter:blur(5px);
+    display:flex; align-items:center; justify-content:center; padding:20px;
+    opacity:0; visibility:hidden; pointer-events:none; transition:opacity .2s ease, visibility .2s ease;
+  }
+  .modal-overlay.open{opacity:1; visibility:visible; pointer-events:auto}
+  .modal-box{
+    background:#fff; border-radius:20px; padding:26px 22px 18px; max-width:350px; width:100%;
+    text-align:center; box-shadow:0 24px 64px rgba(15,23,42,.4); position:relative; overflow:hidden;
+  }
+  .modal-box::before{
+    content:''; position:absolute; top:0; left:0; right:0; height:4px;
+    background:linear-gradient(90deg,#0f766e,#14b8a6,#0f766e); background-size:200% 100%;
+    animation:bar-shine 1.2s linear infinite;
+  }
+  @keyframes bar-shine{0%{background-position:200% 0}100%{background-position:-200% 0}}
+  .modal-box.success::before{background:#10b981; animation:none}
+  .modal-box.error::before{background:#dc2626; animation:none}
+  .modal-label{font-size:.66rem; font-weight:800; letter-spacing:.12em; color:var(--primary-hover); text-transform:uppercase; margin:0 0 12px}
+  .modal-box.success .modal-label{color:var(--ok)}
+  .modal-box.error .modal-label{color:var(--danger)}
+  .modal-spinner{width:46px; height:46px; margin:0 auto 14px; border:4px solid #e2e8f0; border-top-color:var(--primary); border-radius:50%; animation:spin .7s linear infinite}
+  .modal-icon{width:52px; height:52px; margin:0 auto 12px; border-radius:50%; display:none; align-items:center; justify-content:center; font-size:26px; font-weight:800}
+  .modal-icon.success{display:flex; background:var(--ok-bg); color:var(--ok)}
+  .modal-icon.error{display:flex; background:var(--danger-bg); color:var(--danger)}
+  .modal-text{margin:0; font-size:1rem; font-weight:750}
+  .modal-sub{margin:6px 0 0; font-size:.82rem; color:var(--muted)}
+  .modal-tap-hint{display:none; margin:14px 0 0; padding-top:10px; border-top:1px solid var(--line); font-size:.75rem; color:var(--muted); font-weight:600}
+  .modal-overlay.sticky .modal-tap-hint{display:block}
+  .modal-overlay.sticky .modal-box{cursor:pointer}
+
+  .toast{
+    position:fixed; left:50%; bottom:calc(88px + env(safe-area-inset-bottom)); z-index:110;
+    transform:translate(-50%,16px); opacity:0; pointer-events:none;
+    background:#0f172a; color:#fff; padding:10px 18px; border-radius:11px;
+    font-size:.84rem; font-weight:600; max-width:92vw; text-align:center;
+    box-shadow:0 10px 26px rgba(15,23,42,.3); transition:opacity .2s, transform .2s;
+  }
+  .toast.show{opacity:1; transform:translate(-50%,0)}
+
+  @media(min-width:540px){
+    .user-name-short{display:inline}
+    .two-col{grid-template-columns:1fr 1fr}
+  }
+  @media(min-width:820px){
+    .app-shell{padding-bottom:44px}
+    .header-inner{padding:14px 24px 16px}
+    .brand h1{font-size:1.12rem}
+    .btn-label{display:inline}
+    .container{padding:18px 24px}
+    .kpi-grid{grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px}
+    .kpi-val{font-size:1.58rem}
+    .controls-bar{flex-direction:row; align-items:center; justify-content:space-between}
+    .tabs{min-width:410px}
+    .tab{font-size:.78rem; padding:8px 8px}
+    .sort-wrap{flex:0 0 auto; min-width:210px}
+    .cards{display:none}
+    .table-wrap{display:block}
+    .fab{display:none}
+    .btn-add-desktop{display:inline-flex}
+    .kbd-hint{display:inline-block}
+    .overlay{align-items:center; padding:24px}
+    .sheet{border-radius:20px; max-height:88dvh; transform:translateY(14px) scale(.98)}
+    .overlay.open .sheet{transform:translateY(0) scale(1)}
+    .sheet-handle{display:none}
+    input,select{font-size:.94rem}
+  }
+</style>
+</head>
+<body>
+
+<div class="top-progress" id="topProgress" aria-hidden="true"></div>
+
+<!-- ===================== PANTALLA DE ACCESO (PRODUCCIÓN) ===================== -->
+<section class="login-screen" id="loginScreen" aria-label="Inicio de sesión">
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="login-logo" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <path d="M9 12l2 2 4-4"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Nómina de Trabajadores</h1>
+        <p>Sistema de Control de C.I.</p>
+      </div>
+    </div>
+
+    <div class="login-conn-row" style="justify-content:center">
+      <span class="login-mode-pill" id="loginModePill">
+        <span class="dot"></span><span id="loginModeText">Sin conexión</span>
+      </span>
+    </div>
+
+    <div class="login-error" id="loginError" hidden role="alert"></div>
+
+    <form id="loginForm" novalidate>
+      <div class="field">
+        <label for="loginUser">Usuario</label>
+        <input id="loginUser" type="text" placeholder="Ingresa tu usuario" autocomplete="username" autocapitalize="none" required>
+      </div>
+      <div class="field">
+        <label for="loginPass">Contraseña</label>
+        <div class="pass-wrap">
+          <input id="loginPass" type="password" placeholder="Ingresa tu contraseña" autocomplete="current-password" required>
+          <button type="button" class="pass-toggle" id="toggleLoginPass" aria-label="Mostrar u ocultar contraseña">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <button type="submit" class="login-submit" id="loginSubmitBtn">Iniciar sesión</button>
+    </form>
+  </div>
+  <p class="login-footer">Acceso protegido por rol · Google Sheets en tiempo real</p>
+</section>
+
+<!-- ===================== APLICACIÓN PRINCIPAL ===================== -->
+<div class="app-shell" id="appShell" hidden>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1>Nómina de Trabajadores</h1>
+            <p class="subtitle" id="headerSubtitle">Cargando…</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button class="icon-btn" id="refreshBtn" type="button" title="Sincronizar con Google Sheets" aria-label="Sincronizar">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>
+              <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>
+            </svg>
+            <span class="btn-label" id="refreshLabel">Sincronizar</span>
+          </button>
+
+          <button class="icon-btn btn-add-desktop" id="addDesktopBtn" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+              <path d="M12 5v14"/><path d="M5 12h14"/>
+            </svg>
+            Nuevo
+          </button>
+
+          <button class="user-pill-btn" id="accountBtn" type="button" aria-label="Menú de usuario">
+            <span class="user-avatar" id="userAvatar">A</span>
+            <span class="user-name-short" id="userNameShort">Usuario</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="header-search-row">
+        <div class="search-box">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
+          </svg>
+          <input id="search" type="search" inputmode="search" placeholder="Buscar nombre, código o C.I." autocomplete="off" aria-label="Buscar trabajadores">
+          <span class="kbd-hint">/</span>
+          <button class="clear-btn" id="clearBtn" type="button" hidden aria-label="Limpiar búsqueda">✕</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="session-strip">
+      <div class="session-info">
+        <span class="conn-dot connected" id="connDot"></span>
+        <strong id="connText">En línea</strong>
+        <span class="role-badge admin" id="stripRoleBadge">ADMIN</span>
+      </div>
+      <div class="session-actions">
+        <button type="button" class="strip-btn" id="stripUsersBtn" hidden>Usuarios</button>
+        <button type="button" class="strip-btn" id="stripAuditBtn" hidden>Auditoría</button>
+        <button type="button" class="strip-btn" id="stripSheetsBtn" hidden>Conexión</button>
+      </div>
+    </div>
+
+    <section class="kpi-grid" aria-label="Indicadores de nómina">
+      <button class="kpi-card active-kpi" type="button" data-kpi-filter="all">
+        <div class="kpi-top"><span class="kpi-label">Total</span><span class="kpi-ico">👥</span></div>
+        <div class="kpi-val" id="kpiTotal">0</div>
+        <div class="kpi-sub">En plantilla</div>
+      </button>
+      <button class="kpi-card kpi-ok" type="button" data-kpi-filter="with">
+        <div class="kpi-top"><span class="kpi-label">Con C.I.</span><span class="kpi-ico">✓</span></div>
+        <div class="kpi-val" id="kpiWith">0</div>
+        <div class="kpi-sub" id="kpiWithSub">11 dígitos</div>
+      </button>
+      <button class="kpi-card kpi-warn" type="button" data-kpi-filter="without">
+        <div class="kpi-top"><span class="kpi-label">Sin C.I.</span><span class="kpi-ico">!</span></div>
+        <div class="kpi-val" id="kpiWithout">0</div>
+        <div class="kpi-sub">Pendientes</div>
+      </button>
+      <button class="kpi-card kpi-review" type="button" data-kpi-filter="review">
+        <div class="kpi-top"><span class="kpi-label">Revisar</span><span class="kpi-ico">⚠</span></div>
+        <div class="kpi-val" id="kpiReview">0</div>
+        <div class="kpi-sub">Anomalías</div>
+      </button>
+    </section>
+
+    <section class="progress-card" aria-label="Cobertura de C.I.">
+      <div class="progress-head">
+        <span>Cobertura de C.I. válidos (11 dígitos)</span>
+        <strong id="progressText">0 / 0 (0%)</strong>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    </section>
+
+    <div class="controls-bar">
+      <div class="tabs" id="tabs" role="tablist" aria-label="Filtrar trabajadores">
+        <button class="tab active" type="button" role="tab" data-filter="all">Todos <span class="count" id="cAll">0</span></button>
+        <button class="tab" type="button" role="tab" data-filter="without">Sin C.I. <span class="count" id="cWithout">0</span></button>
+        <button class="tab" type="button" role="tab" data-filter="with">Con C.I. <span class="count" id="cWith">0</span></button>
+        <button class="tab" type="button" role="tab" data-filter="review">Revisar <span class="count" id="cReview">0</span></button>
+      </div>
+      <div class="toolbar">
+        <div class="sort-wrap">
+          <select id="sortSelect" class="sort-select" aria-label="Ordenar por">
+            <option value="codigo">Orden: Código</option>
+            <option value="nombre">Orden: Nombre</option>
+            <option value="estado">Orden: Estado</option>
+          </select>
+          <button id="sortDirBtn" class="sort-dir-btn" type="button" aria-label="Invertir orden">↑</button>
+        </div>
+        <button class="btn-export" id="exportBtn" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/>
+          </svg>
+          Excel <span class="num" id="exportCount">0</span>
+        </button>
+      </div>
+    </div>
+
+    <section class="cards" id="cards" aria-label="Lista de trabajadores"></section>
+
+    <section class="table-wrap" aria-label="Tabla de trabajadores">
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th class="sortable sorted" data-sort="codigo" style="width:105px">Código <span class="sort-ind">↑</span></th>
+              <th class="sortable" data-sort="nombre">Nombre y Apellidos <span class="sort-ind">↕</span></th>
+              <th style="width:165px">C.I.</th>
+              <th class="sortable" data-sort="estado" style="width:130px">Estado <span class="sort-ind">↕</span></th>
+              <th style="width:145px">Actualizado</th>
+              <th style="width:92px; text-align:right">Acción</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="empty" id="empty" hidden>
+      <div class="ico" id="emptyIco">🔍</div>
+      <p id="emptyTitle">No se encontraron trabajadores</p>
+      <span id="emptySub">Prueba con otro nombre, código o C.I.</span>
+    </div>
+  </main>
+
+  <button class="fab" id="fab" type="button" aria-label="Agregar nuevo trabajador" hidden>+</button>
+</div>
+
+<!-- ===================== MODAL: TRABAJADOR ===================== -->
+<div class="overlay" id="overlay" aria-hidden="true">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div>
+        <h2 id="sheetTitle">Editar trabajador</h2>
+        <p class="sheet-sub" id="sheetSub">Actualiza los datos y guarda los cambios.</p>
+      </div>
+      <button class="close-btn" id="closeSheet" type="button" aria-label="Cerrar">✕</button>
+    </div>
+    <form id="workerForm" novalidate>
+      <div class="field">
+        <label for="fCodigo">
+          <span>Código</span>
+          <span class="role-badge consulta" id="codigoSysBadge">SISTEMA</span>
+        </label>
+        <input id="fCodigo" type="text" readonly aria-readonly="true" tabindex="-1">
+        <p class="hint" id="codigoHint">Asignado automáticamente por el sistema (no editable).</p>
+      </div>
+      <div class="field">
+        <label for="fNombre">Nombre y Apellidos <span class="req">*</span></label>
+        <input id="fNombre" type="text" placeholder="Nombre completo del trabajador" autocomplete="off" required>
+      </div>
+      <div class="field ci-field" id="ciField">
+        <label for="fCi">
+          <span>C.I. <span class="req" id="ciReqStar">*</span></span>
+          <span class="ci-counter" id="ciCounter">0/11</span>
+        </label>
+        <input id="fCi" type="text" inputmode="numeric" placeholder="11 dígitos numéricos" maxlength="11" autocomplete="off">
+        <p class="hint" id="ciHint">Exactamente 11 dígitos numéricos.</p>
+        <div class="inline-warn" id="dupWarn" hidden></div>
+      </div>
+
+      <div class="sheet-actions" id="workerFormActions">
+        <button type="button" class="btn-secondary" id="cancelSheetBtn">Cancelar</button>
+        <button type="submit" class="btn-primary" id="saveBtn">Guardar cambios</button>
+      </div>
+      <div style="margin-top:12px; display:flex; justify-content:flex-end" id="deleteWorkerWrap" hidden>
+        <button type="button" class="btn-danger-outline" id="deleteWorkerBtn">Eliminar trabajador</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ===================== MODAL: MI CUENTA ===================== -->
+<div class="overlay" id="accountOverlay" aria-hidden="true">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="accountTitle">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <h2 id="accountTitle">Mi cuenta</h2>
+      <button class="close-btn" id="closeAccount" type="button" aria-label="Cerrar">✕</button>
+    </div>
+
+    <div class="account-card">
+      <div>
+        <p class="account-name" id="accFullName">—</p>
+        <p class="account-user" id="accUsername">@usuario</p>
+      </div>
+      <span class="role-badge admin" id="accRoleBadge">ADMIN</span>
+    </div>
+
+    <div class="menu-grid">
+      <button type="button" class="menu-item-btn" id="menuChangePassBtn"><span>🔒 Cambiar mi contraseña</span><span>›</span></button>
+      <button type="button" class="menu-item-btn" id="menuUsersBtn" hidden><span>👥 Gestionar usuarios y roles</span><span>›</span></button>
+      <button type="button" class="menu-item-btn" id="menuAuditBtn" hidden><span>📋 Ver registro de auditoría</span><span>›</span></button>
+      <button type="button" class="menu-item-btn" id="menuSheetsBtn" hidden><span>⚙ Conexión Google Sheets</span><span>›</span></button>
+      <button type="button" class="menu-item-btn danger" id="menuLogoutBtn"><span>🚪 Cerrar sesión</span><span>›</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== MODAL: CAMBIAR CLAVE ===================== -->
+<div class="overlay" id="passOverlay" aria-hidden="true">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="passTitle">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <h2 id="passTitle">Cambiar contraseña</h2>
+      <button class="close-btn" id="closePass" type="button" aria-label="Cerrar">✕</button>
+    </div>
+    <form id="passForm" novalidate>
+      <div class="field">
+        <label for="pCurrent">Contraseña actual</label>
+        <input id="pCurrent" type="password" autocomplete="current-password" required>
+      </div>
+      <div class="field">
+        <label for="pNew">Nueva contraseña (mín. 6 caracteres)</label>
+        <input id="pNew" type="password" autocomplete="new-password" required>
+      </div>
+      <div class="field">
+        <label for="pConfirm">Confirmar nueva contraseña</label>
+        <input id="pConfirm" type="password" autocomplete="new-password" required>
+      </div>
+      <div class="sheet-actions">
+        <button type="button" class="btn-secondary" id="cancelPassBtn">Cancelar</button>
+        <button type="submit" class="btn-primary" id="passSubmitBtn">Actualizar clave</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ===================== MODAL: USUARIOS (ADMIN) ===================== -->
+<div class="overlay" id="usersOverlay" aria-hidden="true">
+  <div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="usersTitle">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div>
+        <h2 id="usersTitle">Usuarios y Roles</h2>
+        <p class="sheet-sub">Admin (total) · Editor (actualiza C.I./altas) · Consulta (solo lectura)</p>
+      </div>
+      <button class="close-btn" id="closeUsers" type="button" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="user-list" id="userList"></div>
+    <div class="section-div">
+      <h3 id="userFormHeading">Agregar o editar usuario</h3>
+      <form id="userForm" novalidate>
+        <div class="two-col">
+          <div class="field">
+            <label for="uUsuario">Usuario</label>
+            <input id="uUsuario" type="text" placeholder="Ej. maria.lopez" autocapitalize="none" autocomplete="off" required>
+          </div>
+          <div class="field">
+            <label for="uRol">Rol</label>
+            <select id="uRol">
+              <option value="Consulta">Consulta (solo lectura)</option>
+              <option value="Editor">Editor (gestionar C.I. y altas)</option>
+              <option value="Admin">Admin (acceso total)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="uNombre">Nombre completo</label>
+          <input id="uNombre" type="text" placeholder="Nombre del usuario" required>
+        </div>
+        <div class="field">
+          <label for="uClave" id="uClaveLabel">Contraseña (mín. 6 caracteres)</label>
+          <input id="uClave" type="password" placeholder="Nueva contraseña" autocomplete="new-password">
+        </div>
+        <div class="settings-btn-row">
+          <button type="submit" class="btn-sm primary" id="saveUserBtn">Guardar usuario</button>
+          <button type="button" class="btn-sm" id="clearUserFormBtn">Limpiar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== MODAL: AUDITORÍA (ADMIN) ===================== -->
+<div class="overlay" id="auditOverlay" aria-hidden="true">
+  <div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="auditTitle">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div>
+        <h2 id="auditTitle">Registro de Auditoría</h2>
+        <p class="sheet-sub">Últimas acciones de acceso y cambios en la nómina.</p>
+      </div>
+      <button class="close-btn" id="closeAudit" type="button" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="audit-list" id="auditList"></div>
+  </div>
+</div>
+
+<!-- ===================== MODAL: CONFIGURACIÓN SHEETS ===================== -->
+<div class="overlay" id="settingsOverlay" aria-hidden="true">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div>
+        <h2 id="settingsTitle">Conexión a Google Sheets</h2>
+        <p class="sheet-sub">Pega la URL /exec de tu Web App de Apps Script.</p>
+      </div>
+      <button class="close-btn" id="closeSettings" type="button" aria-label="Cerrar">✕</button>
+    </div>
+    <form id="settingsForm" novalidate>
+      <div class="field">
+        <label for="fSheetUrl">URL de la Web App</label>
+        <input id="fSheetUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" required>
+        <p class="hint">Puedes fijarla permanentemente en <code>DEFAULT_API_URL</code> dentro de <code>index.html</code>.</p>
+      </div>
+      <div class="settings-btn-row">
+        <button type="submit" class="btn-sm primary" id="saveUrlBtn">Guardar y conectar</button>
+        <button type="button" class="btn-sm" id="testUrlBtn">Probar conexión</button>
+        <button type="button" class="btn-danger-outline" id="clearUrlBtn">Quitar URL</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ===================== MODAL CENTRAL FEEDBACK ===================== -->
+<div class="modal-overlay" id="modal" aria-live="assertive" aria-hidden="true">
+  <div class="modal-box" id="modalBox">
+    <p class="modal-label" id="modalLabel">EJECUTANDO</p>
+    <div class="modal-spinner" id="modalSpinner"></div>
+    <div class="modal-icon" id="modalIcon"></div>
+    <p class="modal-text" id="modalText">Ejecutando…</p>
+    <p class="modal-sub" id="modalSub" hidden></p>
+    <p class="modal-tap-hint">Toca para continuar</p>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =====================================================================
+     CONFIGURACIÓN DE PRODUCCIÓN (GitHub Pages → Google Sheets)
+     Pega aquí tu URL "/exec" de Google Apps Script antes de subir a GitHub:
+     Ej: const DEFAULT_API_URL = 'https://script.google.com/macros/s/XXX/exec';
+     ===================================================================== */
+  const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbxwya7elEiIrRzzBp8fGRE0DnieBNOsPXyfUsHAGOmNQsIoQIWV-BVCwE0-9w-ta1VMsA/exec';
+
+  const MAX_CI = 11;
+  const FETCH_TIMEOUT_MS = 25000;
+  const KEY_URL = 'nomina_prod_api_url_v1';
+  const KEY_SESSION = 'nomina_prod_session_v1';
+  const KEY_SYNC = 'nomina_prod_sync_v1';
+
+  const isNativeGAS = (() => {
+    try {
+      return Boolean(window.google && window.google.script && typeof window.google.script.run === 'object');
+    } catch (e) {
+      return false;
+    }
+  })();
+
+  const state = {
+    mode: isNativeGAS ? 'native' : 'remote',
+    apiUrl: '',
+    token: '',
+    user: null,
+    workers: [],
+    query: '',
+    filter: 'all',
+    sortBy: 'codigo',
+    sortDir: 'asc',
+    lastSync: '',
+    anomalies: new Map()
+  };
+
+  let editing = null;
+  let activeOps = 0;
+
+  const $ = id => document.getElementById(id);
+  const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+  const pad2 = n => String(n).padStart(2, '0');
+  const nowStr = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  };
+  const sGet = k => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+  const sSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  const sDel = k => { try { localStorage.removeItem(k); } catch (e) {} };
+
+  const canEdit = () => Boolean(state.user && (state.user.rol === 'Admin' || state.user.rol === 'Editor'));
+  const isAdmin = () => Boolean(state.user && state.user.rol === 'Admin');
+  const isConfigured = () => state.mode === 'native' || Boolean(state.apiUrl);
+
+  /* ===================== INDICADORES "EJECUTANDO..." ===================== */
+  function beginOp(label) {
+    activeOps++;
+    $('topProgress').classList.add('active');
+    $('connDot').className = 'conn-dot busy';
+    $('connText').textContent = label || 'Ejecutando…';
+    $('refreshBtn').classList.add('spinning');
+  }
+  function endOp(isError) {
+    activeOps = Math.max(0, activeOps - 1);
+    if (activeOps === 0) {
+      $('topProgress').classList.remove('active');
+      $('refreshBtn').classList.remove('spinning');
+      if (isError) {
+        $('connDot').className = 'conn-dot error';
+        $('connText').textContent = 'Error de conexión';
+      } else {
+        $('connDot').className = 'conn-dot connected';
+        $('connText').textContent = 'En línea · Google Sheets';
+      }
+    }
+  }
+
+  async function withButtonLoading(btn, label, darkSpinner, fn) {
+    if (!btn) return await fn();
+    const prevHtml = btn.innerHTML;
+    const prevDisabled = btn.disabled;
+    btn.disabled = true;
+    btn.innerHTML = `<span class="btn-spin${darkSpinner ? ' dark' : ''}"></span>${esc(label)}`;
+    try {
+      return await fn();
+    } finally {
+      btn.disabled = prevDisabled;
+      btn.innerHTML = prevHtml;
+    }
+  }
+
+  /* ===================== MODAL CENTRAL & TOAST ===================== */
+  let modalTimer = null, modalSticky = false;
+  function clearModalTimer() { if (modalTimer) { clearTimeout(modalTimer); modalTimer = null; } }
+  function openModal(text, sub) {
+    clearModalTimer(); modalSticky = false;
+    $('modal').classList.remove('sticky');
+    $('modalBox').classList.remove('success', 'error');
+    $('modalLabel').textContent = 'EJECUTANDO';
+    $('modalText').textContent = text;
+    $('modalSub').textContent = sub || '';
+    $('modalSub').hidden = !sub;
+    $('modalSpinner').style.display = 'block';
+    $('modalIcon').className = 'modal-icon';
+    $('modal').classList.add('open');
+  }
+  function closeModal() {
+    clearModalTimer(); modalSticky = false;
+    $('modal').classList.remove('open', 'sticky');
+  }
+  function modalSuccess(text, sub, delay) {
+    clearModalTimer(); modalSticky = false;
+    $('modal').classList.remove('sticky');
+    $('modalBox').classList.add('success');
+    $('modalLabel').textContent = 'COMPLETADO';
+    $('modalText').textContent = text;
+    $('modalSub').textContent = sub || '';
+    $('modalSub').hidden = !sub;
+    $('modalSpinner').style.display = 'none';
+    $('modalIcon').className = 'modal-icon success';
+    $('modalIcon').textContent = '✓';
+    modalTimer = setTimeout(closeModal, delay || 1100);
+  }
+  function modalError(text, sub, sticky) {
+    clearModalTimer(); modalSticky = Boolean(sticky);
+    $('modal').classList.toggle('sticky', modalSticky);
+    $('modalBox').classList.add('error');
+    $('modalLabel').textContent = sticky ? 'ATENCIÓN' : 'ERROR';
+    $('modalText').textContent = text;
+    $('modalSub').textContent = sub || '';
+    $('modalSub').hidden = !sub;
+    $('modalSpinner').style.display = 'none';
+    $('modalIcon').className = 'modal-icon error';
+    $('modalIcon').textContent = sticky ? '⚠' : '✕';
+    $('modal').classList.add('open');
+    if (!sticky) modalTimer = setTimeout(closeModal, 2400);
+  }
+  $('modal').addEventListener('click', () => {
+    if (!modalSticky) return;
+    closeModal();
+    if ($('overlay').classList.contains('open')) setTimeout(() => $('fCi').focus(), 60);
+  });
+  function toast(msg) {
+    const el = $('toast');
+    el.textContent = msg; el.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  /* ===================== OVERLAY HELPERS ===================== */
+  function openOverlay(id) {
+    const el = $(id); el.classList.add('open'); el.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeOverlay(id) {
+    const el = $(id); el.classList.remove('open'); el.setAttribute('aria-hidden', 'true');
+    if (!document.querySelector('.overlay.open')) document.body.style.overflow = '';
+  }
+
+  /* ===================== API GOOGLE SHEETS (CORS-SAFE + TIMEOUT) ===================== */
+  function callNative(fnName, args) {
+    return new Promise((resolve, reject) => {
+      try {
+        google.script.run
+          .withSuccessHandler(resolve)
+          .withFailureHandler(err => reject(new Error(err && err.message ? err.message : String(err))))
+          [fnName].apply(null, args || []);
+      } catch (e) { reject(e); }
+    });
+  }
+
+  async function remoteFetch(url, opts) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+    try {
+      const res = await fetch(url, { ...opts, redirect: 'follow', signal: controller.signal });
+      if (!res.ok) throw new Error(`Error del servidor (HTTP ${res.status})`);
+      return await res.json();
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        throw new Error('Tiempo de espera agotado (25s). Verifica tu señal de internet e intenta de nuevo.');
+      }
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function apiCall(action, payload, opLabel) {
+    if (!isConfigured()) throw new Error('Configura primero la URL de Google Sheets.');
+    beginOp(opLabel || 'Ejecutando…');
+    let failed = false;
+    try {
+      let res;
+      if (state.mode === 'remote') {
+        res = await remoteFetch(state.apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action, token: state.token, ...(payload || {}) })
+        });
+      } else {
+        switch (action) {
+          case 'login': res = await callNative('apiLogin', [payload.usuario, payload.clave]); break;
+          case 'logout': res = await callNative('apiLogout', [state.token]); break;
+          case 'me': res = await callNative('apiMe', [state.token]); break;
+          case 'changepassword': res = await callNative('apiChangePassword', [state.token, payload.claveActual, payload.claveNueva]); break;
+          case 'list': res = await callNative('apiListWorkers', [state.token]); break;
+          case 'save': res = await callNative('apiSaveWorker', [state.token, payload]); break;
+          case 'delete': res = await callNative('apiDeleteWorker', [state.token, payload.codigo]); break;
+          case 'listusers': res = await callNative('apiListUsers', [state.token]); break;
+          case 'saveuser': res = await callNative('apiSaveUser', [state.token, payload]); break;
+          case 'toggleuser': res = await callNative('apiToggleUser', [state.token, payload.usuario, payload.activo]); break;
+          case 'listaudit': res = await callNative('apiListAudit', [state.token, payload.limit || 100]); break;
+          default: throw new Error('Acción no soportada.');
+        }
+      }
+      if (res && res.code === 'UNAUTHORIZED' && action !== 'login') {
+        handleUnauthorized();
+        return null;
+      }
+      return res;
+    } catch (err) {
+      failed = true;
+      throw err;
+    } finally {
+      endOp(failed);
+    }
+  }
+
+  /* ===================== UI DE CONEXIÓN Y ROLES ===================== */
+  function refreshLoginConnUI() {
+    const ok = isConfigured();
+    $('loginModePill').className = `login-mode-pill ${ok ? 'live' : ''}`;
+    $('loginModeText').textContent = ok
+      ? (state.mode === 'native' ? 'Servicio activo' : 'En línea')
+      : 'Sin conexión al servidor';
+    $('loginSubmitBtn').disabled = !ok;
+  }
+
+  function applyRoleUI() {
+    if (!state.user) return;
+    const r = state.user.rol, rCls = r.toLowerCase();
+    $('userAvatar').textContent = (state.user.nombre || state.user.usuario || 'U').charAt(0).toUpperCase();
+    $('userNameShort').textContent = (state.user.nombre || state.user.usuario).split(' ')[0];
+    $('accFullName').textContent = state.user.nombre || state.user.usuario;
+    $('accUsername').textContent = `@${state.user.usuario}`;
+    ['accRoleBadge', 'stripRoleBadge'].forEach(id => {
+      $(id).textContent = r.toUpperCase();
+      $(id).className = `role-badge ${rCls}`;
+    });
+    const editOk = canEdit(), admOk = isAdmin();
+    $('addDesktopBtn').hidden = !editOk;
+    $('fab').hidden = !editOk;
+    $('stripUsersBtn').hidden = !admOk;
+    $('stripAuditBtn').hidden = !admOk;
+    $('stripSheetsBtn').hidden = !admOk;
+    $('menuUsersBtn').hidden = !admOk;
+    $('menuAuditBtn').hidden = !admOk;
+    $('menuSheetsBtn').hidden = !admOk;
+  }
+
+  function showLoginScreen(errMsg) {
+    $('appShell').hidden = true;
+    $('loginScreen').hidden = false;
+    $('loginError').hidden = !errMsg;
+    if (errMsg) $('loginError').textContent = errMsg;
+    refreshLoginConnUI();
+    setTimeout(() => { if (isConfigured()) $('loginUser').focus(); }, 100);
+  }
+
+  function showAppShell() {
+    $('loginScreen').hidden = true;
+    $('appShell').hidden = false;
+    applyRoleUI();
+    render();
+  }
+
+  function handleUnauthorized() {
+    state.token = ''; state.user = null; sDel(KEY_SESSION);
+    showLoginScreen('Tu sesión expiró. Inicia sesión nuevamente.');
+  }
+
+  /* ===================== DETECCIÓN DE ANOMALÍAS ===================== */
+  function analyzeAnomalies() {
+    const anomalies = new Map(), ciMap = new Map(), nameMap = new Map(), codeMap = new Map();
+    const add = (id, msg) => { if (!anomalies.has(id)) anomalies.set(id, []); anomalies.get(id).push(msg); };
+    state.workers.forEach(w => {
+      if (w.ci) { if (!ciMap.has(w.ci)) ciMap.set(w.ci, []); ciMap.get(w.ci).push(w); }
+      const nk = norm(w.nombre);
+      if (nk) { if (!nameMap.has(nk)) nameMap.set(nk, []); nameMap.get(nk).push(w); }
+      if (w.codigo) { if (!codeMap.has(w.codigo)) codeMap.set(w.codigo, []); codeMap.get(w.codigo).push(w); }
+    });
+    state.workers.forEach(w => {
+      if (w.ci && (w.ci.length !== MAX_CI || !/^\d+$/.test(w.ci))) add(w.id, `C.I. con ${w.ci.length} dígitos (deben ser 11)`);
+      if (w.ci && ciMap.get(w.ci).length > 1) {
+        const oth = ciMap.get(w.ci).filter(x => x.id !== w.id).map(x => x.codigo).join(', ');
+        add(w.id, `C.I. duplicado con código ${oth}`);
+      }
+      const nk = norm(w.nombre);
+      if (nk && nameMap.get(nk).length > 1 && !(w.ci && ciMap.get(w.ci).length > 1)) {
+        const oth = nameMap.get(nk).filter(x => x.id !== w.id).map(x => x.codigo).join(', ');
+        add(w.id, `Nombre repetido con código ${oth}`);
+      }
+      if (w.codigo && codeMap.get(w.codigo).length > 1) add(w.id, 'Código duplicado');
+    });
+    state.anomalies = anomalies;
+  }
+  const getWorkerStatus = w => (state.anomalies.get(w.id) || []).length ? 'review' : (w.ci ? 'with' : 'without');
+  const statusRank = st => st === 'review' ? 0 : (st === 'without' ? 1 : 2);
+
+  /* ===================== FILTRADO Y RENDER ===================== */
+  function getFiltered() {
+    const q = norm(state.query.trim()), dir = state.sortDir === 'asc' ? 1 : -1;
+    return state.workers.filter(w => {
+      const st = getWorkerStatus(w);
+      if (state.filter === 'with' && !w.ci) return false;
+      if (state.filter === 'without' && w.ci) return false;
+      if (state.filter === 'review' && st !== 'review') return false;
+      if (!q) return true;
+      const iss = (state.anomalies.get(w.id) || []).join(' ');
+      return norm(`${w.codigo} ${w.nombre} ${w.ci} ${iss}`).includes(q);
+    }).sort((a, b) => {
+      if (state.sortBy === 'nombre') return dir * String(a.nombre).localeCompare(String(b.nombre), 'es');
+      if (state.sortBy === 'estado') {
+        const r = statusRank(getWorkerStatus(a)) - statusRank(getWorkerStatus(b));
+        if (r !== 0) return dir * r;
+      }
+      return dir * String(a.codigo).localeCompare(String(b.codigo), undefined, { numeric: true });
+    });
+  }
+  function renderChip(st) {
+    if (st === 'review') return '<span class="status-chip review">⚠ Revisar</span>';
+    if (st === 'without') return '<span class="status-chip warn">Sin C.I.</span>';
+    return '<span class="status-chip ok">✓ Con C.I.</span>';
+  }
+  function render() {
+    analyzeAnomalies();
+    const total = state.workers.length;
+    const withAny = state.workers.filter(w => w.ci).length;
+    const valid11 = state.workers.filter(w => w.ci && w.ci.length === MAX_CI).length;
+    const without = total - withAny;
+    const review = state.workers.filter(w => state.anomalies.has(w.id)).length;
+    const pct = total ? Math.round((valid11 / total) * 100) : 0;
+
+    $('kpiTotal').textContent = total;
+    $('kpiWith').textContent = withAny;
+    $('kpiWithSub').textContent = valid11 === withAny ? 'Todos válidos' : `${valid11} de 11 dígitos`;
+    $('kpiWithout').textContent = without;
+    $('kpiReview').textContent = review;
+    $('cAll').textContent = total;
+    $('cWith').textContent = withAny;
+    $('cWithout').textContent = without;
+    $('cReview').textContent = review;
+    $('progressText').textContent = `${valid11} / ${total} (${pct}%)`;
+    $('progressFill').style.width = `${pct}%`;
+    $('headerSubtitle').textContent = `${total} trabajadores${state.lastSync ? ' · ' + state.lastSync : ''}`;
+
+    $('tabs').querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.filter === state.filter));
+    document.querySelectorAll('.kpi-card').forEach(k => k.classList.toggle('active-kpi', k.dataset.kpiFilter === state.filter));
+    $('sortSelect').value = state.sortBy;
+    $('sortDirBtn').textContent = state.sortDir === 'asc' ? '↑' : '↓';
+    document.querySelectorAll('th.sortable').forEach(th => {
+      const act = th.dataset.sort === state.sortBy;
+      th.classList.toggle('sorted', act);
+      const ind = th.querySelector('.sort-ind');
+      if (ind) ind.textContent = act ? (state.sortDir === 'asc' ? '↑' : '↓') : '↕';
+    });
+
+    const list = getFiltered(), editOk = canEdit();
+    $('exportCount').textContent = list.length;
+    $('empty').hidden = list.length > 0;
+    if (total === 0) {
+      $('emptyIco').textContent = '📋';
+      $('emptyTitle').textContent = 'La hoja "Nómina" está vacía';
+      $('emptySub').textContent = 'En Google Sheets usa el menú Nómina → Cargar 200 trabajadores iniciales o agrega uno con +. ';
+    } else {
+      $('emptyIco').textContent = '🔍';
+      $('emptyTitle').textContent = 'No se encontraron trabajadores';
+      $('emptySub').textContent = 'Prueba con otro nombre, código o C.I.';
+    }
+
+    $('cards').innerHTML = list.map(w => {
+      const st = getWorkerStatus(w), iss = state.anomalies.get(w.id) || [];
+      const cls = st === 'review' ? 'review' : (st === 'without' ? 'no-ci' : '');
+      const cta = !editOk ? '<span class="cta readonly">Ver ficha</span>'
+        : st === 'review' ? '<span class="cta review">Revisar datos</span>'
+        : st === 'without' ? '<span class="cta warn">＋ Registrar C.I.</span>'
+        : '<span class="cta">Editar</span>';
+      return `<article class="card ${cls}" data-id="${w.id}" tabindex="0" role="button">
+        <div class="card-head"><span class="badge">${esc(w.codigo)}</span>${renderChip(st)}</div>
+        <h3 class="card-name">${esc(w.nombre)}</h3>
+        <p class="card-ci">${w.ci ? `C.I. <strong>${esc(w.ci)}</strong>` : 'C.I. no registrado'}</p>
+        ${iss.length ? `<p class="card-issue">⚠ ${esc(iss.join(' · '))}</p>` : ''}
+        <div class="card-foot"><span class="card-updated">${w.updatedAt ? esc(w.updatedAt) : ''}</span>${cta}</div>
+      </article>`;
+    }).join('');
+
+    $('tbody').innerHTML = list.map(w => {
+      const st = getWorkerStatus(w), iss = state.anomalies.get(w.id) || [];
+      const cls = st === 'review' ? 'review' : (st === 'without' ? 'no-ci' : '');
+      return `<tr class="${cls}" data-id="${w.id}" tabindex="0">
+        <td class="t-code">${esc(w.codigo)}</td>
+        <td class="t-name">${esc(w.nombre)}${iss.length ? `<span class="t-issue-note">⚠ ${esc(iss.join(' · '))}</span>` : ''}</td>
+        <td class="t-ci ${w.ci ? '' : 'missing'}">${w.ci ? esc(w.ci) : 'No registrado'}</td>
+        <td>${renderChip(st)}</td>
+        <td class="t-updated">${w.updatedAt ? esc(w.updatedAt) : '—'}</td>
+        <td style="text-align:right"><button type="button" class="t-action-btn">${editOk ? 'Editar' : 'Ver'}</button></td>
+      </tr>`;
+    }).join('');
+  }
+
+  /* ===================== SINCRONIZAR ===================== */
+  async function syncWorkers(silent) {
+    if (!state.token || !isConfigured()) return false;
+    if (!silent) {
+      $('refreshBtn').disabled = true;
+      $('refreshLabel').textContent = 'Sincronizando…';
+    }
+    try {
+      const res = await apiCall('list', {}, 'Sincronizando…');
+      if (!res) return false;
+      if (!res.ok) throw new Error(res.error || 'No se pudo cargar la nómina.');
+      state.workers = (res.workers || []).map((w, i) => ({
+        id: i + 1,
+        codigo: String(w.codigo || '').trim(),
+        nombre: String(w.nombre || '').trim(),
+        ci: String(w.ci || '').replace(/\D/g, ''),
+        updatedAt: String(w.updatedAt || '').trim()
+      }));
+      state.lastSync = res.updatedAt || nowStr();
+      sSet(KEY_SYNC, state.lastSync);
+      render();
+      if (!silent) toast(`Actualizado: ${state.workers.length} trabajadores`);
+      return true;
+    } catch (err) {
+      if (!silent) modalError('Error al sincronizar', err.message, true);
+      return false;
+    } finally {
+      if (!silent) {
+        $('refreshBtn').disabled = false;
+        $('refreshLabel').textContent = 'Sincronizar';
+      }
+    }
+  }
+
+  /* ===================== LOGIN / LOGOUT ===================== */
+  $('toggleLoginPass').addEventListener('click', () => {
+    const inp = $('loginPass'); inp.type = inp.type === 'password' ? 'text' : 'password';
+  });
+
+  $('loginForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!isConfigured()) {
+      $('loginError').textContent = 'Servicio no configurado. Contacta al administrador.';
+      $('loginError').hidden = false;
+      return;
+    }
+    const usuario = $('loginUser').value.trim().toLowerCase();
+    const clave = $('loginPass').value;
+    const errBox = $('loginError');
+    errBox.hidden = true;
+    if (!usuario || !clave) {
+      errBox.textContent = 'Ingresa tu usuario y contraseña.';
+      errBox.hidden = false; return;
+    }
+
+    $('loginModePill').className = 'login-mode-pill busy';
+    $('loginModeText').textContent = 'Ejecutando…';
+    await withButtonLoading($('loginSubmitBtn'), 'Validando acceso…', false, async () => {
+      try {
+        const res = await apiCall('login', { usuario, clave }, 'Iniciando sesión…');
+        if (!res || !res.ok) throw new Error((res && res.error) || 'Usuario o contraseña incorrectos.');
+        state.token = res.token;
+        state.user = res.user;
+        sSet(KEY_SESSION, JSON.stringify({ token: res.token, user: res.user }));
+        $('loginPass').value = '';
+        showAppShell();
+        await syncWorkers(true);
+      } catch (err) {
+        errBox.textContent = err.message || 'No se pudo iniciar sesión.';
+        errBox.hidden = false;
+        refreshLoginConnUI();
+      }
+    });
+  });
+
+  async function doLogout() {
+    closeOverlay('accountOverlay');
+    if (state.token && isConfigured()) {
+      openModal('Cerrando sesión…', '');
+      try { await apiCall('logout', {}, 'Cerrando sesión…'); } catch (e) {}
+      closeModal();
+    }
+    state.token = ''; state.user = null; state.workers = []; sDel(KEY_SESSION);
+    showLoginScreen('');
+    toast('Sesión cerrada');
+  }
+
+  /* ===================== TRABAJADOR (CÓDIGO CONSECUTIVO FIJO) ===================== */
+  function suggestNextCode() {
+    let maxNum = 1000;
+    state.workers.forEach(w => {
+      const n = parseInt(String(w.codigo).replace(/\D/g, ''), 10);
+      if (!Number.isNaN(n) && n > maxNum) maxNum = n;
+    });
+    return String(maxNum + 1);
+  }
+  const findDupCi = (ci, excludeId) => ci ? state.workers.find(w => w.id !== excludeId && w.ci === ci) : null;
+
+  function updateCiUI() {
+    const val = $('fCi').value.replace(/\D/g, '');
+    if ($('fCi').value !== val) $('fCi').value = val;
+    const len = val.length;
+    const counter = $('ciCounter'), box = $('ciField'), warn = $('dupWarn'), hint = $('ciHint');
+    counter.textContent = `${len}/${MAX_CI}`;
+    counter.className = 'ci-counter';
+    box.classList.remove('needs-ci', 'has-error');
+    warn.hidden = true;
+    if (!canEdit()) { hint.textContent = 'Solo lectura (rol Consulta).'; return; }
+    if (len > 0 && len < MAX_CI) {
+      counter.classList.add('incomplete'); box.classList.add('needs-ci');
+      hint.textContent = `Faltan ${MAX_CI - len} dígitos.`;
+    } else if (len === MAX_CI) {
+      counter.classList.add('full');
+      const dup = findDupCi(val, editing ? editing.id : -1);
+      if (dup) {
+        box.classList.add('has-error'); warn.hidden = false;
+        warn.textContent = `⚠ Este C.I. ya está asignado a [${dup.codigo}] ${dup.nombre}.`;
+        hint.textContent = 'C.I. duplicado.';
+      } else hint.textContent = 'C.I. válido (11 dígitos).';
+    } else {
+      if (editing) { box.classList.add('needs-ci'); hint.textContent = 'Ingresa los 11 dígitos del C.I.'; }
+      else hint.textContent = 'Opcional al crear; si lo ingresas, 11 dígitos.';
+    }
+  }
+  $('fCi').addEventListener('input', updateCiUI);
+
+  function openWorkerSheet(worker) {
+    const editOk = canEdit();
+    if (!worker && !editOk) return;
+    editing = worker || null;
+    if (editing) {
+      $('sheetTitle').textContent = editOk ? 'Editar trabajador' : 'Detalle del trabajador';
+      $('sheetSub').textContent = `Código: ${editing.codigo}`;
+      $('fCodigo').value = editing.codigo;
+      $('codigoSysBadge').textContent = 'SISTEMA · FIJO';
+      $('codigoHint').textContent = 'El código es único del sistema y no se puede modificar.';
+      $('fNombre').value = editing.nombre;
+      $('fCi').value = editing.ci || '';
+      $('ciReqStar').hidden = !editOk;
+      $('saveBtn').textContent = 'Guardar cambios';
+    } else {
+      $('sheetTitle').textContent = 'Nuevo trabajador';
+      $('sheetSub').textContent = 'El código consecutivo lo asigna el servidor.';
+      $('fCodigo').value = suggestNextCode();
+      $('codigoSysBadge').textContent = 'AUTOMÁTICO';
+      $('codigoHint').textContent = 'Estimado. El servidor confirma el código consecutivo exacto al guardar.';
+      $('fNombre').value = '';
+      $('fCi').value = '';
+      $('ciReqStar').hidden = true;
+      $('saveBtn').textContent = 'Agregar trabajador';
+    }
+    $('fCodigo').readOnly = true;
+    $('fNombre').readOnly = !editOk;
+    $('fCi').readOnly = !editOk;
+    $('workerFormActions').hidden = !editOk;
+    $('deleteWorkerWrap').hidden = !(editing && isAdmin());
+    updateCiUI();
+    openOverlay('overlay');
+    if (editOk) setTimeout(() => (editing ? $('fCi') : $('fNombre')).focus(), 140);
+  }
+
+  $('workerForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!canEdit()) return;
+    const isNew = !editing;
+    const nombre = $('fNombre').value.trim();
+    const ci = $('fCi').value.replace(/\D/g, '').trim();
+    const exId = editing ? editing.id : -1;
+
+    if (!nombre) return modalError('Nombre obligatorio', 'Escribe el nombre completo.', true);
+    if (!isNew && !ci) return modalError('C.I. obligatorio', 'Ingresa los 11 dígitos numéricos.', true);
+    if (ci && ci.length !== MAX_CI) return modalError('Longitud incorrecta', `El C.I. debe tener 11 dígitos (tienes ${ci.length}).`, true);
+    const dupCi = findDupCi(ci, exId);
+    if (dupCi) return modalError('C.I. duplicado', `Ya asignado a [${dupCi.codigo}] ${dupCi.nombre}.`, true);
+
+    await withButtonLoading($('saveBtn'), isNew ? 'Asignando y guardando…' : 'Guardando C.I.…', false, async () => {
+      openModal(isNew ? 'Ejecutando alta…' : 'Guardando en Google Sheets…', isNew ? nombre : `${editing.codigo} · ${nombre}`);
+      try {
+        const payload = isNew
+          ? { originalCodigo: '', nombre, ci }
+          : { originalCodigo: editing.codigo, nombre, ci };
+        const res = await apiCall('save', payload, 'Guardando…');
+        if (!res) return;
+        if (!res.ok) throw new Error(res.error || 'No se pudo guardar.');
+        const saved = res.worker;
+
+        if (editing) {
+          editing.codigo = saved.codigo; editing.nombre = saved.nombre; editing.ci = saved.ci; editing.updatedAt = saved.updatedAt;
+        } else {
+          const nextId = state.workers.reduce((m, w) => Math.max(m, w.id), 0) + 1;
+          state.workers.push({ id: nextId, ...saved });
+        }
+        state.lastSync = saved.updatedAt || nowStr();
+        sSet(KEY_SYNC, state.lastSync);
+        closeOverlay('overlay');
+        render();
+        modalSuccess(isNew ? 'Trabajador agregado' : 'Cambios guardados', `Código ${saved.codigo} · ${saved.nombre}`);
+      } catch (err) {
+        modalError('No se pudo guardar', err.message, true);
+      }
+    });
+  });
+
+  $('deleteWorkerBtn').addEventListener('click', async () => {
+    if (!editing || !isAdmin()) return;
+    const target = editing;
+    if (!confirm(`¿Eliminar definitivamente a [${target.codigo}] ${target.nombre}?`)) return;
+    await withButtonLoading($('deleteWorkerBtn'), 'Eliminando…', true, async () => {
+      openModal('Eliminando trabajador…', `${target.codigo} · ${target.nombre}`);
+      try {
+        const res = await apiCall('delete', { codigo: target.codigo }, 'Eliminando…');
+        if (!res) return;
+        if (!res.ok) throw new Error(res.error || 'No se pudo eliminar.');
+        state.workers = state.workers.filter(w => w.id !== target.id);
+        state.lastSync = res.updatedAt || nowStr();
+        sSet(KEY_SYNC, state.lastSync);
+        closeOverlay('overlay');
+        render();
+        modalSuccess('Trabajador eliminado', target.codigo);
+      } catch (err) {
+        modalError('Error al eliminar', err.message, true);
+      }
+    });
+  });
+
+  /* ===================== CAMBIAR CONTRASEÑA ===================== */
+  $('passForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const cur = $('pCurrent').value, nw = $('pNew').value, cf = $('pConfirm').value;
+    if (nw.length < 6) return modalError('Clave corta', 'Mínimo 6 caracteres.', true);
+    if (nw !== cf) return modalError('No coinciden', 'La confirmación no coincide.', true);
+    await withButtonLoading($('passSubmitBtn'), 'Actualizando…', false, async () => {
+      openModal('Actualizando contraseña…', '');
+      try {
+        const res = await apiCall('changepassword', { claveActual: cur, claveNueva: nw }, 'Ejecutando…');
+        if (!res) return;
+        if (!res.ok) throw new Error(res.error || 'No se pudo actualizar.');
+        $('passForm').reset(); closeOverlay('passOverlay');
+        modalSuccess('Contraseña actualizada', 'Usa tu nueva clave en el próximo acceso.');
+      } catch (err) {
+        modalError('No se pudo cambiar', err.message, true);
+      }
+    });
+  });
+
+  /* ===================== USUARIOS Y AUDITORÍA (ADMIN) ===================== */
+  async function openUsersModal() {
+    if (!isAdmin()) return;
+    openOverlay('usersOverlay');
+    $('userList').innerHTML = '<p class="hint"><span class="btn-spin dark"></span>Cargando usuarios desde Google Sheets…</p>';
+    try {
+      const res = await apiCall('listusers', {}, 'Cargando usuarios…');
+      if (!res) return;
+      if (!res.ok) throw new Error(res.error || 'Error al listar usuarios.');
+      const users = res.users || [];
+      $('userList').innerHTML = users.map(u => `<div class="user-row ${u.activo ? '' : 'inactive'}">
+        <div class="user-row-main">
+          <div class="user-row-title">
+            <span>${esc(u.nombre)}</span>
+            <span class="role-badge ${u.rol.toLowerCase()}">${esc(u.rol)}</span>
+            ${u.activo ? '' : '<span class="status-chip review">Inactivo</span>'}
+          </div>
+          <div class="user-row-sub">@${esc(u.usuario)}${u.ultimoAcceso ? ' · Último: ' + esc(u.ultimoAcceso) : ''}</div>
+        </div>
+        <div class="user-row-btns">
+          <button type="button" class="btn-sm" data-u-edit="${esc(u.usuario)}" data-u-name="${esc(u.nombre)}" data-u-rol="${esc(u.rol)}">Editar</button>
+          <button type="button" class="btn-sm" data-u-toggle="${esc(u.usuario)}" data-u-act="${u.activo ? '0' : '1'}">${u.activo ? 'Desactivar' : 'Activar'}</button>
+        </div>
+      </div>`).join('');
+    } catch (err) {
+      $('userList').innerHTML = `<div class="inline-warn">${esc(err.message)}</div>`;
+    }
+  }
+
+  $('userList').addEventListener('click', async e => {
+    const eb = e.target.closest('[data-u-edit]');
+    if (eb) {
+      $('uUsuario').value = eb.dataset.uEdit; $('uNombre').value = eb.dataset.uName;
+      $('uRol').value = eb.dataset.uRol; $('uClave').value = '';
+      $('uClaveLabel').textContent = 'Nueva contraseña (opcional si no cambia)';
+      $('userFormHeading').textContent = `Editando @${eb.dataset.uEdit}`;
+      $('uNombre').focus(); return;
+    }
+    const tb = e.target.closest('[data-u-toggle]');
+    if (tb) {
+      const targetUser = tb.dataset.uToggle, newAct = tb.dataset.uAct === '1';
+      await withButtonLoading(tb, 'Ejecutando…', true, async () => {
+        try {
+          const res = await apiCall('toggleuser', { usuario: targetUser, activo: newAct }, 'Actualizando usuario…');
+          if (!res) return;
+          if (!res.ok) throw new Error(res.error || 'No permitido.');
+          toast(`Usuario @${targetUser} ${newAct ? 'activado' : 'desactivado'}`);
+          await openUsersModal();
+        } catch (err) {
+          modalError('Error', err.message, true);
+        }
+      });
+    }
+  });
+
+  $('clearUserFormBtn').addEventListener('click', () => {
+    $('userForm').reset();
+    $('uClaveLabel').textContent = 'Contraseña (mín. 6 caracteres)';
+    $('userFormHeading').textContent = 'Agregar o editar usuario';
+  });
+
+  $('userForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const usuario = $('uUsuario').value.trim().toLowerCase().replace(/\s+/g, '');
+    const nombre = $('uNombre').value.trim(), rol = $('uRol').value, clave = $('uClave').value;
+    if (!usuario || !nombre) return modalError('Datos incompletos', 'Usuario y nombre son obligatorios.', true);
+    await withButtonLoading($('saveUserBtn'), 'Guardando…', false, async () => {
+      openModal('Guardando usuario…', `@${usuario} · ${rol}`);
+      try {
+        const res = await apiCall('saveuser', { usuario, nombre, rol, clave, activo: true }, 'Guardando usuario…');
+        if (!res) return;
+        if (!res.ok) throw new Error(res.error || 'Error al guardar.');
+        $('userForm').reset();
+        $('uClaveLabel').textContent = 'Contraseña (mín. 6 caracteres)';
+        $('userFormHeading').textContent = 'Agregar o editar usuario';
+        modalSuccess('Usuario guardado', `@${usuario} (${rol})`);
+        openUsersModal();
+      } catch (err) {
+        modalError('Error', err.message, true);
+      }
+    });
+  });
+
+  async function openAuditModal() {
+    if (!isAdmin()) return;
+    openOverlay('auditOverlay');
+    $('auditList').innerHTML = '<p class="hint"><span class="btn-spin dark"></span>Cargando auditoría…</p>';
+    try {
+      const res = await apiCall('listaudit', { limit: 120 }, 'Cargando auditoría…');
+      if (!res) return;
+      if (!res.ok) throw new Error(res.error || 'Error al cargar auditoría.');
+      const logs = res.logs || [];
+      if (!logs.length) { $('auditList').innerHTML = '<p class="hint">Sin eventos registrados.</p>'; return; }
+      $('auditList').innerHTML = logs.map(l => `<div class="audit-item">
+        <div class="audit-top"><span>${esc(l.accion)}${l.codigo ? ' · #' + esc(l.codigo) : ''}</span><span class="audit-meta">${esc(l.fecha)}</span></div>
+        <div class="audit-detail"><strong>@${esc(l.usuario)}</strong> (${esc(l.rol)})${l.detalle ? ' — ' + esc(l.detalle) : ''}</div>
+      </div>`).join('');
+    } catch (err) {
+      $('auditList').innerHTML = `<div class="inline-warn">${esc(err.message)}</div>`;
+    }
+  }
+
+  /* ===================== CONFIGURACIÓN CONEXIÓN ===================== */
+  function openSettings() { if (!isAdmin()) return; $('fSheetUrl').value = state.apiUrl || ''; openOverlay('settingsOverlay'); }
+
+  $('settingsForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const url = $('fSheetUrl').value.trim();
+    if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)) {
+      return modalError('URL inválida', 'Debe comenzar por https://script.google.com/ y terminar en /exec.', true);
+    }
+    await withButtonLoading($('saveUrlBtn'), 'Verificando…', false, async () => {
+      try {
+        const res = await remoteFetch(`${url}${url.includes('?') ? '&' : '?'}action=ping`, { method: 'GET' });
+        if (!res || !res.ok) throw new Error((res && res.error) || 'No respondió la Web App.');
+        state.apiUrl = url; state.mode = 'remote'; sSet(KEY_URL, url);
+        sDel(KEY_SESSION); state.token = ''; state.user = null;
+        closeOverlay('settingsOverlay');
+        showLoginScreen('');
+        toast('Conectado a Google Sheets');
+      } catch (err) {
+        modalError('No se pudo conectar', err.message, true);
+      }
+    });
+  });
+
+  $('testUrlBtn').addEventListener('click', async () => {
+    const url = $('fSheetUrl').value.trim();
+    if (!url) return toast('Pega primero tu URL /exec');
+    await withButtonLoading($('testUrlBtn'), 'Probando…', true, async () => {
+      try {
+        const res = await remoteFetch(`${url}${url.includes('?') ? '&' : '?'}action=ping`, { method: 'GET' });
+        if (!res || !res.ok) throw new Error((res && res.error) || 'Respuesta inválida.');
+        modalSuccess('Conexión correcta', res.hasUsers ? 'Base de datos lista.' : 'Ejecuta inicializarBaseDeDatos().', 1800);
+      } catch (err) {
+        modalError('Error de conexión', err.message, true);
+      }
+    });
+  });
+
+  $('clearUrlBtn').addEventListener('click', () => {
+    sDel(KEY_URL); sDel(KEY_SESSION);
+    state.apiUrl = String(DEFAULT_API_URL || '').trim();
+    state.token = ''; state.user = null;
+    closeOverlay('settingsOverlay');
+    showLoginScreen('');
+    toast('URL local eliminada');
+  });
+
+  /* ===================== EXPORTADOR .XLSX (ZERO-DEPENDENCY, 2 HOJAS) ===================== */
+  const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); t[n] = c >>> 0; }
+    return t;
+  })();
+  const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_TABLE[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  const xmlEsc = s => String(s ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+  const colLetter = i => { let s = '', n = i + 1; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; };
+
+  function makeZip(files) {
+    const enc = new TextEncoder(), lp = [], cp = []; let off = 0, now = new Date();
+    const dt = ((now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1)) & 0xFFFF;
+    const dd = (((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate()) & 0xFFFF;
+    files.forEach(f => {
+      const nb = enc.encode(f.name), crc = crc32(f.data), sz = f.data.length;
+      const lfh = new Uint8Array(30 + nb.length), lv = new DataView(lfh.buffer);
+      lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(6, 0x0800, true);
+      lv.setUint16(10, dt, true); lv.setUint16(12, dd, true); lv.setUint32(14, crc, true);
+      lv.setUint32(18, sz, true); lv.setUint32(22, sz, true); lv.setUint16(26, nb.length, true);
+      lfh.set(nb, 30); lp.push(lfh, f.data);
+      const cdr = new Uint8Array(46 + nb.length), cv = new DataView(cdr.buffer);
+      cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true); cv.setUint16(8, 0x0800, true);
+      cv.setUint16(12, dt, true); cv.setUint16(14, dd, true); cv.setUint32(16, crc, true);
+      cv.setUint32(20, sz, true); cv.setUint32(24, sz, true); cv.setUint16(28, nb.length, true); cv.setUint32(42, off, true);
+      cdr.set(nb, 46); cp.push(cdr); off += lfh.length + sz;
+    });
+    const cs = cp.reduce((s, c) => s + c.length, 0), eocd = new Uint8Array(22), ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, files.length, true); ev.setUint16(10, files.length, true);
+    ev.setUint32(12, cs, true); ev.setUint32(16, off, true);
+    return new Blob([...lp, ...cp, eocd], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
+
+  function buildWs(headers, rows, widths, autoFilter) {
+    const cs = (c, r, v, st) => `<c r="${colLetter(c)}${r}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${xmlEsc(v)}</t></is></c>`;
+    const cn = (c, r, v, st) => `<c r="${colLetter(c)}${r}" s="${st}"><v>${v}</v></c>`;
+    let xml = `<row r="1" ht="24" customHeight="1">${headers.map((h, i) => cs(i, 1, h, 1)).join('')}</row>`;
+    rows.forEach((row, idx) => {
+      const rn = idx + 2;
+      xml += `<row r="${rn}">${row.map((v, i) => typeof v === 'number' && Number.isFinite(v) ? cn(i, rn, v, 0) : cs(i, rn, v, 0)).join('')}</row>`;
+    });
+    const lc = colLetter(headers.length - 1), lr = rows.length + 1;
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:${lc}${lr}"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${xml}</sheetData>${autoFilter ? `<autoFilter ref="A1:${lc}${lr}"/>` : ''}</worksheet>`;
+  }
+
+  $('exportBtn').addEventListener('click', async () => {
+    const list = getFiltered();
+    if (!list.length) return toast('No hay registros para exportar');
+    await withButtonLoading($('exportBtn'), 'Generando Excel…', true, async () => {
+      openModal('Generando Excel…', `${list.length} trabajadores`);
+      try {
+        const enc = new TextEncoder();
+        const rows = list.map(w => {
+          const st = getWorkerStatus(w);
+          const stTxt = st === 'review' ? 'Revisar' : (st === 'without' ? 'Sin C.I.' : 'Con C.I.');
+          return [w.codigo, w.nombre, w.ci || '', stTxt, (state.anomalies.get(w.id) || []).join(' · '), w.updatedAt || ''];
+        });
+        const total = state.workers.length, withAny = state.workers.filter(w => w.ci).length;
+        const valid11 = state.workers.filter(w => w.ci && w.ci.length === MAX_CI).length;
+        const sum = [
+          ['Total plantilla', total], ['Exportados', list.length], ['Con C.I.', withAny],
+          ['Con C.I. válido (11 dígitos)', valid11], ['Sin C.I.', total - withAny],
+          ['Para revisar', state.workers.filter(w => state.anomalies.has(w.id)).length],
+          ['Cobertura', total ? `${Math.round((valid11 / total) * 100)}%` : '0%'],
+          ['Exportado por', state.user ? `${state.user.nombre} (${state.user.rol})` : '—'],
+          ['Fecha', nowStr()]
+        ];
+        const ct = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`;
+        const rels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+        const wb = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Nómina" sheetId="1" r:id="rId1"/><sheet name="Resumen" sheetId="2" r:id="rId2"/></sheets></workbook>`;
+        const wbr = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+        const sty = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/><color rgb="FF0F172A"/></font><font><b/><sz val="11"/><name val="Calibri"/><color rgb="FFFFFFFF"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0F766E"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFE2E8F0"/></left><right style="thin"><color rgb="FFE2E8F0"/></right><top style="thin"><color rgb="FFE2E8F0"/></top><bottom style="thin"><color rgb="FFE2E8F0"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf></cellXfs></styleSheet>`;
+        const blob = makeZip([
+          { name: '[Content_Types].xml', data: enc.encode(ct) },
+          { name: '_rels/.rels', data: enc.encode(rels) },
+          { name: 'xl/workbook.xml', data: enc.encode(wb) },
+          { name: 'xl/_rels/workbook.xml.rels', data: enc.encode(wbr) },
+          { name: 'xl/styles.xml', data: enc.encode(sty) },
+          { name: 'xl/worksheets/sheet1.xml', data: enc.encode(buildWs(['Código', 'Nombre y Apellidos', 'C.I.', 'Estado', 'Observaciones', 'Actualizado'], rows, [12, 38, 18, 14, 38, 22], true)) },
+          { name: 'xl/worksheets/sheet2.xml', data: enc.encode(buildWs(['Indicador', 'Valor'], sum, [32, 26], false)) }
+        ]);
+        const d = new Date(), url = URL.createObjectURL(blob), a = document.createElement('a');
+        a.href = url; a.download = `nomina_${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}.xlsx`;
+        document.body.appendChild(a); a.click();
+        setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 3000);
+        modalSuccess('Excel descargado', `${list.length} trabajadores · 2 hojas (.xlsx)`);
+      } catch (err) {
+        modalError('No se pudo exportar', err.message, true);
+      }
+    });
+  });
+
+  /* ===================== EVENTOS ===================== */
+  $('accountBtn').addEventListener('click', () => openOverlay('accountOverlay'));
+  $('refreshBtn').addEventListener('click', () => syncWorkers(false));
+  $('addDesktopBtn').addEventListener('click', () => openWorkerSheet(null));
+  $('fab').addEventListener('click', () => openWorkerSheet(null));
+  $('stripUsersBtn').addEventListener('click', openUsersModal);
+  $('stripAuditBtn').addEventListener('click', openAuditModal);
+  $('stripSheetsBtn').addEventListener('click', openSettings);
+  $('menuChangePassBtn').addEventListener('click', () => { closeOverlay('accountOverlay'); openOverlay('passOverlay'); });
+  $('menuUsersBtn').addEventListener('click', () => { closeOverlay('accountOverlay'); openUsersModal(); });
+  $('menuAuditBtn').addEventListener('click', () => { closeOverlay('accountOverlay'); openAuditModal(); });
+  $('menuSheetsBtn').addEventListener('click', () => { closeOverlay('accountOverlay'); openSettings(); });
+  $('menuLogoutBtn').addEventListener('click', doLogout);
+
+  [
+    ['closeSheet', 'overlay'], ['cancelSheetBtn', 'overlay'],
+    ['closeAccount', 'accountOverlay'], ['closePass', 'passOverlay'], ['cancelPassBtn', 'passOverlay'],
+    ['closeUsers', 'usersOverlay'], ['closeAudit', 'auditOverlay'], ['closeSettings', 'settingsOverlay']
+  ].forEach(([b, o]) => $(b).addEventListener('click', () => closeOverlay(o)));
+  document.querySelectorAll('.overlay').forEach(ov => ov.addEventListener('click', e => { if (e.target === ov) closeOverlay(ov.id); }));
+
+  $('cards').addEventListener('click', e => {
+    const c = e.target.closest('.card'); if (!c) return;
+    const w = state.workers.find(x => x.id === Number(c.dataset.id)); if (w) openWorkerSheet(w);
+  });
+  $('tbody').addEventListener('click', e => {
+    const tr = e.target.closest('tr'); if (!tr) return;
+    const w = state.workers.find(x => x.id === Number(tr.dataset.id)); if (w) openWorkerSheet(w);
+  });
+  $('search').addEventListener('input', () => { state.query = $('search').value; $('clearBtn').hidden = !$('search').value; render(); });
+  $('clearBtn').addEventListener('click', () => { $('search').value = ''; state.query = ''; $('clearBtn').hidden = true; render(); $('search').focus(); });
+  $('tabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (!t) return; state.filter = t.dataset.filter; render(); });
+  document.querySelectorAll('.kpi-card').forEach(b => b.addEventListener('click', () => { state.filter = b.dataset.kpiFilter; render(); }));
+  $('sortSelect').addEventListener('change', () => { state.sortBy = $('sortSelect').value; render(); });
+  $('sortDirBtn').addEventListener('click', () => { state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc'; render(); });
+  document.querySelectorAll('th.sortable').forEach(th => th.addEventListener('click', () => {
+    const col = th.dataset.sort;
+    if (state.sortBy === col) state.sortDir = state.sortDir === 'asc' ? 'desc' : 'asc';
+    else { state.sortBy = col; state.sortDir = 'asc'; }
+    render();
+  }));
+  document.addEventListener('keydown', e => {
+    const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+    const inInput = tag === 'input' || tag === 'textarea' || tag === 'select';
+    if (e.key === 'Escape') {
+      if ($('modal').classList.contains('open')) { if (modalSticky) closeModal(); return; }
+      const openOv = Array.from(document.querySelectorAll('.overlay.open')).pop();
+      if (openOv) closeOverlay(openOv.id);
+      return;
+    }
+    if (!inInput && !$('appShell').hidden && !document.querySelector('.overlay.open')) {
+      if (e.key === '/') { e.preventDefault(); $('search').focus(); }
+      else if ((e.key === 'n' || e.key === 'N') && canEdit()) { e.preventDefault(); openWorkerSheet(null); }
+    }
+  });
+
+  /* ===================== ARRANQUE ===================== */
+  async function init() {
+    state.lastSync = sGet(KEY_SYNC);
+    if (isNativeGAS) {
+      state.mode = 'native';
+    } else {
+      state.mode = 'remote';
+      state.apiUrl = (sGet(KEY_URL).trim() || String(DEFAULT_API_URL || '').trim());
+    }
+
+    if (!isConfigured()) {
+      showLoginScreen('');
+      return;
+    }
+
+    try {
+      const sess = JSON.parse(sGet(KEY_SESSION) || 'null');
+      if (sess && sess.token && sess.user) {
+        state.token = sess.token;
+        state.user = sess.user;
+        const me = await apiCall('me', {}, 'Verificando sesión…');
+        if (me && me.ok && me.user) {
+          state.user = me.user;
+          showAppShell();
+          await syncWorkers(true);
+          return;
+        }
+        sDel(KEY_SESSION); state.token = ''; state.user = null;
+      }
+    } catch (e) {}
+
+    showLoginScreen('');
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>
